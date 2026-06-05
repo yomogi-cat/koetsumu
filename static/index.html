@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>面接練習AI ローカル版</title>
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎙</text></svg>" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+
+<body>
+  <header class="topbar">
+    <h1>面接練習AI <span class="muted">ローカル版</span></h1>
+    <p class="tagline">AmiVoice ライブ字幕 × レイヤー型 LLM</p>
+  </header>
+
+  <main class="container">
+    <!-- 1) セッション開始フォーム -->
+    <section id="screen-start" class="screen">
+      <h2>セッションを始める</h2>
+      <form id="start-form" class="form">
+        <label>現職（必須）
+          <select name="job_category" required>
+            <option value="" disabled selected>選択してください</option>
+            <option value="エンジニア">エンジニア</option>
+            <option value="プロダクトマネージャ">プロダクトマネージャ</option>
+            <option value="プロジェクトマネージャ">プロジェクトマネージャ</option>
+            <option value="デザイナー">デザイナー</option>
+            <option value="データサイエンティスト">データサイエンティスト</option>
+            <option value="営業">営業</option>
+            <option value="マーケティング">マーケティング</option>
+            <option value="カスタマーサクセス">カスタマーサクセス</option>
+            <option value="コーポレート（人事・経理・総務など）">コーポレート（人事・経理・総務など）</option>
+            <option value="コンサルタント">コンサルタント</option>
+            <option value="その他">その他</option>
+          </select>
+        </label>
+        <label>希望職種
+          <select name="target_job_category">
+            <option value="" selected>指定なし</option>
+            <option value="エンジニア">エンジニア</option>
+            <option value="プロダクトマネージャ">プロダクトマネージャ</option>
+            <option value="プロジェクトマネージャ">プロジェクトマネージャ</option>
+            <option value="デザイナー">デザイナー</option>
+            <option value="データサイエンティスト">データサイエンティスト</option>
+            <option value="営業">営業</option>
+            <option value="マーケティング">マーケティング</option>
+            <option value="カスタマーサクセス">カスタマーサクセス</option>
+            <option value="コーポレート（人事・経理・総務など）">コーポレート（人事・経理・総務など）</option>
+            <option value="コンサルタント">コンサルタント</option>
+            <option value="その他">その他</option>
+          </select>
+        </label>
+        <label>年代
+          <select name="age_range">
+            <option value="" selected>指定なし</option>
+            <option value="20代前半">20代前半</option>
+            <option value="20代後半">20代後半</option>
+            <option value="30代前半">30代前半</option>
+            <option value="30代後半">30代後半</option>
+            <option value="40代前半">40代前半</option>
+            <option value="40代後半">40代後半</option>
+            <option value="50代以上">50代以上</option>
+          </select>
+        </label>
+        <label>面接ステージ（必須）
+          <select name="interview_stage" required>
+            <option value="first">一次面接</option>
+            <option value="second">二次面接</option>
+            <option value="final">最終面接</option>
+          </select>
+        </label>
+        <label>練習する質問数
+          <select name="max_turns">
+            <option value="1">1問（さくっと1問だけ）</option>
+            <option value="2">2問</option>
+            <option value="3" selected>3問（おすすめ）</option>
+            <option value="5">5問（じっくり）</option>
+          </select>
+        </label>
+        <button type="submit" class="primary">面接を開始</button>
+      </form>
+
+      <div class="history">
+        <h3>過去のセッション</h3>
+        <ul id="history-list" class="history-list">
+          <li class="muted small">読み込み中…</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 2) 面接（質問→録音→回答→評価→深掘り→FB） -->
+    <section id="screen-interview" class="screen" hidden>
+      <div class="turn-meta">
+        <span id="turn-counter" class="pill"></span>
+        <span id="theme-label" class="pill pill-soft"></span>
+      </div>
+
+      <h2 id="question-text">…</h2>
+      <p id="dimensions" class="muted small"></p>
+
+      <div class="recorder">
+        <button id="btn-record" class="primary">録音開始</button>
+        <button id="btn-stop" class="ghost" disabled>■ 停止</button>
+        <span id="rec-status" class="rec-status"></span>
+      </div>
+
+      <div class="caption">
+        <div class="caption-label">ライブ字幕</div>
+        <div id="caption-live" class="caption-live"></div>
+      </div>
+
+      <label class="transcript-label">回答テキスト（音声認識結果。手入力・編集も可）
+        <textarea id="transcript" rows="4" placeholder="ここに話した内容が入ります。マイクが使えない場合は直接入力できます。"></textarea>
+      </label>
+
+      <div class="actions">
+        <button id="btn-submit" class="primary">回答を提出</button>
+      </div>
+
+      <div id="evaluation" class="card" hidden></div>
+      <div id="feedback" class="card markdown" hidden></div>
+    </section>
+
+    <!-- 3) サマリ -->
+    <section id="screen-summary" class="screen" hidden>
+      <h2>お疲れさまでした（セッション完了）</h2>
+      <div id="summary-body"></div>
+      <button id="btn-restart" class="primary">新しいセッション</button>
+    </section>
+
+    <div id="error-banner" class="banner" hidden></div>
+  </main>
+
+  <!-- AI 処理中のローディングオーバーレイ（多重操作を防ぐ） -->
+  <div id="loading-overlay" class="overlay" hidden aria-live="polite" aria-busy="true">
+    <div class="overlay-box">
+      <div class="spinner" role="status"></div>
+      <div id="loading-text" class="overlay-text">AI が考えています…</div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+
+</html>
